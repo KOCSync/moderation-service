@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/disputes")
+@RequestMapping("/api/v1")
 public class DisputeController {
 
     private final ManageDisputeUseCase manageDisputeUseCase;
@@ -32,7 +32,7 @@ public class DisputeController {
         this.getDisputeQuery = getDisputeQuery;
     }
 
-    @PostMapping
+    @PostMapping("/disputes")
     @ResponseStatus(HttpStatus.CREATED)
     public DisputeResponse raiseDispute(@Valid @RequestBody RaiseDisputeRequest request,
                                         @AuthenticationPrincipal Jwt jwt) {
@@ -42,7 +42,7 @@ public class DisputeController {
                         request.campaignId(), request.taskId(), request.category(), request.description())));
     }
 
-    @GetMapping("/mine")
+    @GetMapping("/disputes/mine")
     public PageResponse<DisputeResponse> listMine(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "0") int page,
@@ -53,7 +53,7 @@ public class DisputeController {
                         .map(DisputeResponse::from));
     }
 
-    @GetMapping
+    @GetMapping("/disputes")
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
     public PageResponse<DisputeResponse> listQueue(
             @RequestParam(required = false) String status,
@@ -65,12 +65,12 @@ public class DisputeController {
                         .map(DisputeResponse::from));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/disputes/{id}")
     public DisputeResponse getDispute(@PathVariable UUID id) {
         return DisputeResponse.from(getDisputeQuery.getById(id));
     }
 
-    @PostMapping("/{id}/take")
+    @PostMapping("/disputes/{id}/take")
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
     public DisputeResponse takeCase(@PathVariable UUID id,
                                     @AuthenticationPrincipal Jwt jwt) {
@@ -78,7 +78,7 @@ public class DisputeController {
         return DisputeResponse.from(manageDisputeUseCase.takeCase(id, actor));
     }
 
-    @PostMapping("/{id}/close")
+    @PostMapping("/disputes/{id}/close")
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
     public DisputeResponse closeDispute(@PathVariable UUID id,
                                         @Valid @RequestBody CloseDisputeRequest request,

@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/moderation")
+@RequestMapping("/api/v1")
 public class ModerationController {
 
     private final ModerateUserUseCase moderateUserUseCase;

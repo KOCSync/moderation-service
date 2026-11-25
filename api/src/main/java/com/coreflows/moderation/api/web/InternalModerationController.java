@@ -15,7 +15,7 @@ import java.security.MessageDigest;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/internal/moderation")
+@RequestMapping("/api/v1/internal")
 public class InternalModerationController {
 
     private final byte[] internalSecret;
