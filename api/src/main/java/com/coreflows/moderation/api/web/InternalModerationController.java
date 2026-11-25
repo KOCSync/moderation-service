@@ -1,5 +1,6 @@
 package com.coreflows.moderation.api.web;
 
+import com.coreflows.moderation.core.application.port.in.ResolveTargetUseCase;
 import com.coreflows.moderation.core.application.port.out.ModerationActionRepositoryPort;
 import com.coreflows.moderation.core.domain.exception.OperationNotPermittedException;
 import com.coreflows.moderation.core.domain.model.ModerationAction;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
@@ -20,16 +22,31 @@ public class InternalModerationController {
 
     private final byte[] internalSecret;
     private final ModerationActionRepositoryPort repository;
+    private final ResolveTargetUseCase resolveTargetUseCase;
 
     public InternalModerationController(
             @Value("${app.internal.secret}") String internalSecret,
-            ModerationActionRepositoryPort repository) {
+            ModerationActionRepositoryPort repository,
+            ResolveTargetUseCase resolveTargetUseCase) {
         if (internalSecret == null || internalSecret.isEmpty()) {
             throw new IllegalStateException(
                     "app.internal.secret (MODERATION_INTERNAL_SECRET) is required for internal endpoints");
         }
         this.internalSecret = internalSecret.getBytes(StandardCharsets.UTF_8);
         this.repository = repository;
+        this.resolveTargetUseCase = resolveTargetUseCase;
+    }
+
+    @GetMapping("/targets/resolve")
+    public ResolveResponse resolveByCode(
+            @RequestParam("code") String code,
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret) {
+        assertSecret(secret);
+        var resolved = resolveTargetUseCase.resolve(code);
+        return new ResolveResponse(resolved.targetType().name(), resolved.targetId(), resolved.displayName());
+    }
+
+    public record ResolveResponse(String targetType, UUID targetId, String displayName) {
     }
 
     @GetMapping("/targets/{type}/{id}/latest-action")

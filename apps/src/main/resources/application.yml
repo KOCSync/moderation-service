@@ -30,6 +30,13 @@ app:
   internal:
     secret: ${MODERATION_INTERNAL_SECRET:}
 
+  koc:
+    base-url: ${KOC_SERVICE_URL:http://localhost:8087}
+    internal-secret: ${KOC_INTERNAL_SECRET:}
+  business:
+    base-url: ${BUSINESS_SERVICE_URL:http://localhost:8086}
+    internal-secret: ${BUSINESS_INTERNAL_SECRET:}
+
 management:
   endpoints:
     web:
