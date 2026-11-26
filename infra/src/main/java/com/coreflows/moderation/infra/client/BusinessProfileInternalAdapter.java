@@ -21,18 +21,16 @@ public class BusinessProfileInternalAdapter implements BusinessProfileInternalPo
             @Value("${app.business.base-url}") String baseUrl,
             @Value("${app.business.internal-secret}") String internalSecret,
             ObjectMapper objectMapper) {
-        if (internalSecret == null || internalSecret.isEmpty()) {
-            throw new IllegalStateException("app.business.internal-secret is required");
-        }
         this.objectMapper = objectMapper;
-        this.client = RestClient.builder()
-                .baseUrl(baseUrl)
-                .defaultHeader("X-Internal-Secret", internalSecret)
-                .build();
+        boolean hasSecret = internalSecret != null && !internalSecret.isEmpty();
+        this.client = hasSecret
+                ? RestClient.builder().baseUrl(baseUrl).defaultHeader("X-Internal-Secret", internalSecret).build()
+                : null;
     }
 
     @Override
     public Optional<Resolved> findByCode(String code) {
+        if (client == null) return Optional.empty();
         try {
             String json = client.get()
                     .uri(uriBuilder -> uriBuilder.path("/api/v1/internal/businesses/by-code/{code}").build(code))
