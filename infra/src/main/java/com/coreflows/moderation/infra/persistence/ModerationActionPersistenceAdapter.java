@@ -4,6 +4,8 @@ import com.coreflows.moderation.core.application.port.out.ModerationActionReposi
 import com.coreflows.moderation.core.domain.model.ActionType;
 import com.coreflows.moderation.core.domain.model.ModerationAction;
 import com.coreflows.moderation.core.domain.model.TargetType;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,8 +37,15 @@ public class ModerationActionPersistenceAdapter implements ModerationActionRepos
     @Override
     public List<ModerationAction> findByTarget(TargetType targetType, UUID targetId,
                                                 ActionType action, int limit, int offset) {
-        var all = jpaRepository.findByTargetTypeAndTargetIdOrderByCreatedAtDesc(targetType, targetId);
-        return all.stream()
+        List<ModerationActionEntity> base;
+        if (targetType == null && targetId == null) {
+            base = jpaRepository.findAll(PageRequest.of(0, offset + limit, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+        } else if (targetId == null) {
+            base = jpaRepository.findByTargetTypeOrderByCreatedAtDesc(targetType);
+        } else {
+            base = jpaRepository.findByTargetTypeAndTargetIdOrderByCreatedAtDesc(targetType, targetId);
+        }
+        return base.stream()
                 .filter(e -> action == null || e.getAction() == action)
                 .skip(offset)
                 .limit(limit)
@@ -46,12 +55,16 @@ public class ModerationActionPersistenceAdapter implements ModerationActionRepos
 
     @Override
     public long countByTarget(TargetType targetType, UUID targetId, ActionType action) {
-        if (action == null) {
-            return jpaRepository.findByTargetTypeAndTargetIdOrderByCreatedAtDesc(targetType, targetId).size();
+        List<ModerationActionEntity> base;
+        if (targetType == null && targetId == null) {
+            base = jpaRepository.findAll();
+        } else if (targetId == null) {
+            base = jpaRepository.findByTargetTypeOrderByCreatedAtDesc(targetType);
+        } else {
+            base = jpaRepository.findByTargetTypeAndTargetIdOrderByCreatedAtDesc(targetType, targetId);
         }
-        return jpaRepository.findByTargetTypeAndTargetIdOrderByCreatedAtDesc(targetType, targetId).stream()
-                .filter(e -> e.getAction() == action)
-                .count();
+        if (action == null) return base.size();
+        return base.stream().filter(e -> e.getAction() == action).count();
     }
 
     @Override

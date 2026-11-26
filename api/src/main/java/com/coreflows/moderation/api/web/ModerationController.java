@@ -58,8 +58,8 @@ public class ModerationController {
             @RequestParam(required = false) String action,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        TargetType tt = targetType == null ? null : TargetType.valueOf(targetType);
-        ActionType at = action == null ? null : ActionType.valueOf(action);
+        TargetType tt = targetType == null ? null : TargetType.valueOf(targetType.toUpperCase());
+        ActionType at = action == null ? null : ActionType.valueOf(action.toUpperCase());
         return PageResponse.from(
                 getModerationQuery.list(tt, targetId, at, new PageQuery(page, size))
                         .map(ActionResponse::from));

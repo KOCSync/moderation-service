@@ -13,6 +13,8 @@ interface ModerationActionJpaRepository extends JpaRepository<ModerationActionEn
     List<ModerationActionEntity> findByTargetTypeAndTargetIdOrderByCreatedAtDesc(
             TargetType targetType, UUID targetId);
 
+    List<ModerationActionEntity> findByTargetTypeOrderByCreatedAtDesc(TargetType targetType);
+
     Optional<ModerationActionEntity> findFirstByTargetTypeAndTargetIdOrderByCreatedAtDesc(
             TargetType targetType, UUID targetId);
 }
