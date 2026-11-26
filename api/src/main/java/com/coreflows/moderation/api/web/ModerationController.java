@@ -47,7 +47,8 @@ public class ModerationController {
         return ActionResponse.from(moderateUserUseCase.raiseAction(
                 new Actor(TokenRoles.userId(jwt), TokenRoles.isAdmin(jwt) ? "admin" : "moderator"),
                 new ModerateUserUseCase.RaiseActionCommand(
-                        request.targetTypeEnum(), request.targetId(), request.actionEnum(), request.reason())));
+                        request.targetTypeEnum(), request.targetId(), request.targetCode(),
+                        request.actionEnum(), request.reason())));
     }
 
     @GetMapping("/actions")

@@ -10,6 +10,6 @@ public interface ModerateUserUseCase {
 
     ModerationAction raiseAction(Actor actor, RaiseActionCommand command);
 
-    record RaiseActionCommand(TargetType targetType, UUID targetId, ActionType action, String reason) {
+    record RaiseActionCommand(TargetType targetType, UUID targetId, String targetCode, ActionType action, String reason) {
     }
 }

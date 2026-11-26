@@ -29,7 +29,7 @@ public class ModerationService implements ModerateUserUseCase, GetModerationQuer
     public ModerationAction raiseAction(Actor actor, RaiseActionCommand command) {
         assertCanModerate(actor);
         ModerationAction action = ModerationAction.raise(
-                command.targetType(), command.targetId(), command.action(),
+                command.targetType(), command.targetId(), command.targetCode(), command.action(),
                 command.reason(), actor.userId(), clock.instant());
         return repository.save(action);
     }

@@ -29,6 +29,9 @@ public class ModerationActionEntity {
     @Column(name = "target_id", nullable = false)
     private UUID targetId;
 
+    @Column(name = "target_code")
+    private String targetCode;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "action", nullable = false)
     private ActionType action;
@@ -50,6 +53,7 @@ public class ModerationActionEntity {
         entity.id = action.getId();
         entity.targetType = action.getTargetType();
         entity.targetId = action.getTargetId();
+        entity.targetCode = action.getTargetCode();
         entity.action = action.getAction();
         entity.reason = action.getReason();
         entity.moderatorId = action.getModeratorId();
@@ -58,7 +62,7 @@ public class ModerationActionEntity {
     }
 
     public ModerationAction toDomain() {
-        return ModerationAction.restore(id, targetType, targetId, action, reason, moderatorId,
+        return ModerationAction.restore(id, targetType, targetId, targetCode, action, reason, moderatorId,
                 createdAt.toInstant(ZoneOffset.UTC));
     }
 

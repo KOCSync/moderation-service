@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-target-code
+      author: moderation-service
+      changes:
+        - addColumn:
+            tableName: moderation_actions
+            columns:
+              - column:
+                  name: target_code
+                  type: varchar(20)
+                  constraints:
+                    nullable: true
+      rollback:
+        - dropColumn:
+            tableName: moderation_actions
+            columnName: target_code

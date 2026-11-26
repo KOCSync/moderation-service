@@ -45,9 +45,9 @@ class ModerationActionPersistenceAdapterTest {
         adapter = new ModerationActionPersistenceAdapter(jpaRepository);
         targetId = UUID.randomUUID();
         otherTargetId = UUID.randomUUID();
-        action1 = ModerationAction.raise(TargetType.BUSINESS, targetId, ActionType.WARNING,
+        action1 = ModerationAction.raise(TargetType.BUSINESS, targetId, "BSN000001", ActionType.WARNING,
                 "Test reason 1", UUID.randomUUID(), Instant.parse("2026-11-26T10:00:00Z"));
-        action2 = ModerationAction.raise(TargetType.KOC, otherTargetId, ActionType.BAN,
+        action2 = ModerationAction.raise(TargetType.KOC, otherTargetId, "KOC000001", ActionType.BAN,
                 "Test reason 2", UUID.randomUUID(), Instant.parse("2026-11-26T11:00:00Z"));
         entity1 = ModerationActionEntity.from(action1);
         entity2 = ModerationActionEntity.from(action2);

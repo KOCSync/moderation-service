@@ -8,6 +8,7 @@ import java.util.UUID;
 public record RaiseActionRequest(
         String targetType,
         UUID targetId,
+        String targetCode,
         String action,
         String reason) {
 
