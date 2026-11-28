@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-fix-dispute-constraints-uppercase
+      author: moderation-service
+      changes:
+        - sql:
+            sql: ALTER TABLE disputes DROP CONSTRAINT IF EXISTS ck_disputes_category
+        - sql:
+            sql: ALTER TABLE disputes DROP CONSTRAINT IF EXISTS ck_disputes_status
+        - sql:
+            sql: ALTER TABLE disputes DROP CONSTRAINT IF EXISTS ck_disputes_decision
+        - sql:
+            sql: >
+              ALTER TABLE disputes ADD CONSTRAINT ck_disputes_category
+              CHECK (category IN ('CONTENT', 'PAYMENT', 'SAMPLE'))
+        - sql:
+            sql: >
+              ALTER TABLE disputes ADD CONSTRAINT ck_disputes_status
+              CHECK (status IN ('OPEN', 'IN_REVIEW', 'CLOSED'))
+        - sql:
+            sql: >
+              ALTER TABLE disputes ADD CONSTRAINT ck_disputes_decision
+              CHECK (decision IS NULL OR decision IN ('ACCEPTED', 'REJECTED', 'ADJUSTED'))
+        - sql:
+            sql: >
+              UPDATE disputes SET status = UPPER(status),
+              category = UPPER(category),
+              decision = UPPER(decision) WHERE true
+      rollback:
+        - sql: ALTER TABLE disputes DROP CONSTRAINT IF EXISTS ck_disputes_category
+        - sql: ALTER TABLE disputes DROP CONSTRAINT IF EXISTS ck_disputes_status
+        - sql: ALTER TABLE disputes DROP CONSTRAINT IF EXISTS ck_disputes_decision
+        - sql: >
+            ALTER TABLE disputes ADD CONSTRAINT ck_disputes_category
+            CHECK (category IN ('content', 'payment', 'sample'))
+        - sql: >
+            ALTER TABLE disputes ADD CONSTRAINT ck_disputes_status
+            CHECK (status IN ('open', 'in_review', 'closed'))
+        - sql: >
+            ALTER TABLE disputes ADD CONSTRAINT ck_disputes_decision
+            CHECK (decision IS NULL OR decision IN ('accepted', 'rejected', 'adjusted'))
