@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-add-dispute-code
+      author: moderation-service
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: disputes
+                columnName: code
+      changes:
+        - sql:
+            sql: |
+              CREATE SEQUENCE dispute_code_seq AS bigint;
+              ALTER TABLE disputes ADD COLUMN code varchar(22);
+              UPDATE disputes AS d SET code = numbered.code
+              FROM (
+                  SELECT id, 'DSP' || to_char(row_number() OVER (ORDER BY created_at, id),
+                                               'FM9999999999999000000') AS code
+                  FROM disputes
+              ) AS numbered
+              WHERE d.id = numbered.id;
+              SELECT setval('dispute_code_seq', (SELECT count(*) + 1 FROM disputes), false);
+              ALTER TABLE disputes
+                  ALTER COLUMN code SET DEFAULT ('DSP' || to_char(nextval('dispute_code_seq'), 'FM9999999999999000000')),
+                  ALTER COLUMN code SET NOT NULL,
+                  ADD CONSTRAINT uq_disputes_code UNIQUE (code);
+              ALTER SEQUENCE dispute_code_seq OWNED BY disputes.code;

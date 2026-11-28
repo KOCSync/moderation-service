@@ -33,6 +33,9 @@ app:
   koc:
     base-url: ${KOC_SERVICE_URL:http://localhost:8087}
     internal-secret: ${KOC_INTERNAL_SECRET:}
+  identity:
+    base-url: ${IDENTITY_SERVICE_URL:http://localhost:8081/identity}
+    internal-secret: ${IDENTITY_INTERNAL_SECRET:}
   business:
     base-url: ${BUSINESS_SERVICE_URL:http://localhost:8086}
     internal-secret: ${BUSINESS_INTERNAL_SECRET:}

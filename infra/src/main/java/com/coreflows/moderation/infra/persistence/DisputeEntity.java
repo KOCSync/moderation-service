@@ -5,6 +5,7 @@ import com.coreflows.moderation.core.domain.model.DisputeCategory;
 import com.coreflows.moderation.core.domain.model.DisputeDecision;
 import com.coreflows.moderation.core.domain.model.DisputeStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.Generated;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -18,6 +19,10 @@ public class DisputeEntity {
     @Id
     @Column(name = "id", nullable = false)
     private UUID id;
+
+    @Generated
+    @Column(name = "code", nullable = false, updatable = false, length = 22)
+    private String code;
 
     @Column(name = "campaign_id", nullable = false)
     private UUID campaignId;
@@ -61,6 +66,7 @@ public class DisputeEntity {
     public static DisputeEntity from(Dispute d) {
         DisputeEntity e = new DisputeEntity();
         e.id = d.getId();
+        e.code = d.getCode();
         e.campaignId = d.getCampaignId();
         e.taskId = d.getTaskId();
         e.raisedById = d.getRaisedById();
@@ -77,7 +83,7 @@ public class DisputeEntity {
 
     public Dispute toDomain() {
         Instant resolved = resolvedAt == null ? null : resolvedAt.toInstant(ZoneOffset.UTC);
-        return Dispute.restore(id, campaignId, taskId, raisedById, moderatorId,
+        return Dispute.restore(id, code, campaignId, taskId, raisedById, moderatorId,
                 category, description, status, decision, resolution,
                 createdAt.toInstant(ZoneOffset.UTC), resolved);
     }

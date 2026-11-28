@@ -23,12 +23,17 @@ public class DisputePersistenceAdapter implements DisputeRepositoryPort {
     @Override
     @Transactional
     public Dispute save(Dispute dispute) {
-        return jpaRepository.save(DisputeEntity.from(dispute)).toDomain();
+        return jpaRepository.saveAndFlush(DisputeEntity.from(dispute)).toDomain();
     }
 
     @Override
     public Optional<Dispute> findById(UUID id) {
         return jpaRepository.findById(id).map(DisputeEntity::toDomain);
+    }
+
+    @Override
+    public Optional<Dispute> findByCode(String code) {
+        return jpaRepository.findByCode(code).map(DisputeEntity::toDomain);
     }
 
     @Override

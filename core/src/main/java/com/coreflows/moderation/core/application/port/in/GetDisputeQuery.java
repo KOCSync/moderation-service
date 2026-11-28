@@ -11,5 +11,7 @@ public interface GetDisputeQuery {
 
     PageResult<Dispute> listMine(UUID userId, PageQuery page);
 
-    Dispute getById(UUID id);
+    Dispute getById(UUID id, Actor actor);
+
+    Dispute getByCode(String code, Actor actor);
 }

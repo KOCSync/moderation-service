@@ -13,6 +13,8 @@ public interface DisputeRepositoryPort {
 
     Optional<Dispute> findById(UUID id);
 
+    Optional<Dispute> findByCode(String code);
+
     List<Dispute> findByStatusOrderByCreatedAtAsc(DisputeStatus status, int limit, int offset);
 
     long countByStatus(DisputeStatus status);

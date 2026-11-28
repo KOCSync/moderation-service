@@ -9,6 +9,8 @@ import com.coreflows.moderation.core.application.port.in.Actor;
 import com.coreflows.moderation.core.application.port.in.GetDisputeQuery;
 import com.coreflows.moderation.core.application.port.in.ManageDisputeUseCase;
 import com.coreflows.moderation.core.application.port.in.PageQuery;
+import com.coreflows.moderation.core.application.port.out.DisputeReporterCodePort;
+import com.coreflows.moderation.core.domain.model.Dispute;
 import com.coreflows.moderation.core.domain.model.DisputeStatus;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -25,11 +27,14 @@ public class DisputeController {
 
     private final ManageDisputeUseCase manageDisputeUseCase;
     private final GetDisputeQuery getDisputeQuery;
+    private final DisputeReporterCodePort reporterCode;
 
     public DisputeController(ManageDisputeUseCase manageDisputeUseCase,
-                             GetDisputeQuery getDisputeQuery) {
+                             GetDisputeQuery getDisputeQuery,
+                             DisputeReporterCodePort reporterCode) {
         this.manageDisputeUseCase = manageDisputeUseCase;
         this.getDisputeQuery = getDisputeQuery;
+        this.reporterCode = reporterCode;
     }
 
     @PostMapping("/disputes")
@@ -66,8 +71,21 @@ public class DisputeController {
     }
 
     @GetMapping("/disputes/{id}")
-    public DisputeResponse getDispute(@PathVariable UUID id) {
-        return DisputeResponse.from(getDisputeQuery.getById(id));
+    public DisputeResponse getDispute(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return detail(getDisputeQuery.getById(id, reader(jwt)));
+    }
+
+    @GetMapping("/disputes/by-code/{code}")
+    public DisputeResponse getDisputeByCode(@PathVariable String code, @AuthenticationPrincipal Jwt jwt) {
+        return detail(getDisputeQuery.getByCode(code, reader(jwt)));
+    }
+
+    private DisputeResponse detail(Dispute dispute) {
+        return DisputeResponse.from(dispute, reporterCode.findCodeByUserId(dispute.getRaisedById()).orElse(null));
+    }
+
+    private Actor reader(Jwt jwt) {
+        return new Actor(TokenRoles.userId(jwt), TokenRoles.canModerate(jwt) ? "moderator" : "reporter");
     }
 
     @PostMapping("/disputes/{id}/take")

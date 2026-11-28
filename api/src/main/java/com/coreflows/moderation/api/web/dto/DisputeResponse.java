@@ -7,9 +7,11 @@ import java.util.UUID;
 
 public record DisputeResponse(
         UUID id,
+        String code,
         UUID campaignId,
         UUID taskId,
         UUID raisedById,
+        String raisedByCode,
         UUID moderatorId,
         String category,
         String description,
@@ -20,9 +22,13 @@ public record DisputeResponse(
         Instant resolvedAt) {
 
     public static DisputeResponse from(Dispute d) {
+        return from(d, null);
+    }
+
+    public static DisputeResponse from(Dispute d, String raisedByCode) {
         return new DisputeResponse(
-                d.getId(), d.getCampaignId(), d.getTaskId(),
-                d.getRaisedById(), d.getModeratorId(),
+                d.getId(), d.getCode(), d.getCampaignId(), d.getTaskId(),
+                d.getRaisedById(), raisedByCode, d.getModeratorId(),
                 d.getCategory().name(), d.getDescription(),
                 d.getStatus().name(),
                 d.getDecision() == null ? null : d.getDecision().name(),

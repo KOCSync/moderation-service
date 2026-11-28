@@ -12,6 +12,8 @@ import com.coreflows.moderation.core.domain.model.Dispute;
 import com.coreflows.moderation.core.domain.model.DisputeStatus;
 
 import java.time.Clock;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 public class DisputeService implements ManageDisputeUseCase, GetDisputeQuery {
@@ -65,9 +67,18 @@ public class DisputeService implements ManageDisputeUseCase, GetDisputeQuery {
     }
 
     @Override
-    public Dispute getById(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new DisputeNotFoundException("Không tìm thấy khiếu nại " + id));
+    public Dispute getById(UUID id, Actor actor) {
+        return visibleDispute(repository.findById(id), actor);
+    }
+
+    @Override
+    public Dispute getByCode(String code, Actor actor) {
+        return visibleDispute(repository.findByCode(code.strip().toUpperCase(Locale.ROOT)), actor);
+    }
+
+    private Dispute visibleDispute(Optional<Dispute> dispute, Actor actor) {
+        return dispute.filter(value -> actor.canModerate() || value.getRaisedById().equals(actor.userId()))
+                .orElseThrow(() -> new DisputeNotFoundException("Không tìm thấy khiếu nại"));
     }
 
     private void assertCanModerate(Actor actor) {
