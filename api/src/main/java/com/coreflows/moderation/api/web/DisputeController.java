@@ -64,7 +64,8 @@ public class DisputeController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        DisputeStatus ds = status == null ? DisputeStatus.OPEN : DisputeStatus.valueOf(status.toUpperCase());
+        DisputeStatus ds = status == null ? DisputeStatus.OPEN
+                : "ALL".equalsIgnoreCase(status) ? null : DisputeStatus.valueOf(status.toUpperCase());
         return PageResponse.from(
                 getDisputeQuery.listQueue(ds, new PageQuery(page, size))
                         .map(DisputeResponse::from));

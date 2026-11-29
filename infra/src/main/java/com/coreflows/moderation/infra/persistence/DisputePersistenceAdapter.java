@@ -4,6 +4,7 @@ import com.coreflows.moderation.core.application.port.out.DisputeRepositoryPort;
 import com.coreflows.moderation.core.domain.model.Dispute;
 import com.coreflows.moderation.core.domain.model.DisputeStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -38,13 +39,16 @@ public class DisputePersistenceAdapter implements DisputeRepositoryPort {
 
     @Override
     public List<Dispute> findByStatusOrderByCreatedAtAsc(DisputeStatus status, int limit, int offset) {
-        return jpaRepository.findByStatusOrderByCreatedAtAsc(status).stream()
-                .skip(offset).limit(limit).map(DisputeEntity::toDomain).toList();
+        var pageable = PageRequest.of(offset / limit, limit);
+        var rows = status == null ? jpaRepository.findAllByOrderByCreatedAtAscIdAsc(pageable)
+                : jpaRepository.findByStatusOrderByCreatedAtAscIdAsc(status, pageable);
+        return rows.stream()
+                .map(DisputeEntity::toDomain).toList();
     }
 
     @Override
     public long countByStatus(DisputeStatus status) {
-        return jpaRepository.findByStatusOrderByCreatedAtAsc(status).size();
+        return status == null ? jpaRepository.count() : jpaRepository.countByStatus(status);
     }
 
     @Override
