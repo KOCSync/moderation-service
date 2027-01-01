@@ -3,6 +3,8 @@ package com.coreflows.moderation.core.application.service;
 import com.coreflows.moderation.core.application.port.in.ResolveTargetUseCase;
 import com.coreflows.moderation.core.application.port.out.BusinessProfileInternalPort;
 import com.coreflows.moderation.core.application.port.out.KocProfileInternalPort;
+import com.coreflows.moderation.core.domain.exception.BadRequestException;
+import com.coreflows.moderation.core.domain.exception.TargetNotFoundException;
 import com.coreflows.moderation.core.domain.model.TargetType;
 
 public class TargetResolveService implements ResolveTargetUseCase {
@@ -19,20 +21,20 @@ public class TargetResolveService implements ResolveTargetUseCase {
     @Override
     public ResolvedTarget resolve(String code) {
         if (code == null || code.isBlank()) {
-            throw new IllegalArgumentException("code là bắt buộc");
+            throw new BadRequestException("code là bắt buộc");
         }
-        String upper = code.trim().toUpperCase();
+        String upper = code.trim().toUpperCase(java.util.Locale.ROOT);
 
         if (upper.startsWith("KOC")) {
             return kocInternal.findByCode(upper)
                     .map(r -> new ResolvedTarget(TargetType.KOC, java.util.UUID.fromString(r.id()), r.fullName()))
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy KOC với mã " + upper));
+                    .orElseThrow(() -> new TargetNotFoundException("Không tìm thấy KOC với mã " + upper));
         }
         if (upper.startsWith("BSN")) {
             return businessInternal.findByCode(upper)
                     .map(r -> new ResolvedTarget(TargetType.BUSINESS, java.util.UUID.fromString(r.id()), r.companyName()))
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Business với mã " + upper));
+                    .orElseThrow(() -> new TargetNotFoundException("Không tìm thấy Business với mã " + upper));
         }
-        throw new IllegalArgumentException("Mã không hợp lệ: " + upper + " — phải bắt đầu bằng KOC hoặc BSN");
+        throw new BadRequestException("Mã không hợp lệ: " + upper + " — phải bắt đầu bằng KOC hoặc BSN");
     }
 }

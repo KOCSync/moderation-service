@@ -5,7 +5,6 @@ import com.coreflows.moderation.core.application.port.out.KocProfileInternalPort
 import com.coreflows.moderation.core.domain.model.ActionType;
 import com.coreflows.moderation.core.domain.model.ModerationAction;
 import com.coreflows.moderation.core.domain.model.TargetType;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -93,7 +92,6 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
 
         // ---------- Thiếu / sai dữ liệu ----------
         @Test
-        @Disabled("BUG: thiếu query param code → MissingServletRequestParameterException → 500, đúng ra 400")
         void thieu_code_400() throws Exception {
             mvc.perform(get("/api/v1/internal/targets/resolve").header(HEADER, INTERNAL_SECRET))
                     .andExpect(status().isBadRequest());
@@ -101,7 +99,6 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "code=''{0}''")
         @ValueSource(strings = {"", "   "})
-        @Disabled("BUG: code rỗng → TargetResolveService ném IllegalArgumentException → 500, đúng ra 400")
         void thieu_codeRong_400(String code) throws Exception {
             mvc.perform(get("/api/v1/internal/targets/resolve").param("code", code).header(HEADER, INTERNAL_SECRET))
                     .andExpect(status().isBadRequest());
@@ -109,7 +106,6 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "code={0}")
         @ValueSource(strings = {"XYZ123", "123", "DSP0001", "K0C1"})
-        @Disabled("BUG: code sai tiền tố (không phải KOC/BSN) → IllegalArgumentException → 500, đúng ra 400")
         void saiFormat_tienToKhongHopLe_400(String code) throws Exception {
             mvc.perform(get("/api/v1/internal/targets/resolve").param("code", code).header(HEADER, INTERNAL_SECRET))
                     .andExpect(status().isBadRequest());
@@ -117,7 +113,6 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "code={0}")
         @ValueSource(strings = {"KOC999999", "BSN999999"})
-        @Disabled("BUG: code đúng định dạng nhưng không tồn tại → IllegalArgumentException → 500, đúng ra 404")
         void nghiepVu_khongTonTai_404(String code) throws Exception {
             when(kocInternal.findByCode(any())).thenReturn(Optional.empty());
             when(businessInternal.findByCode(any())).thenReturn(Optional.empty());
@@ -184,7 +179,6 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "type={0}")
         @ValueSource(strings = {"alien", "kocs", "1", " "})
-        @Disabled("BUG: type không thuộc TargetType → valueOf ném IllegalArgumentException → 500, đúng ra 400")
         void saiFormat_typeKhongHopLe_400(String type) throws Exception {
             mvc.perform(get("/api/v1/internal/targets/{type}/{id}/latest-action", type, TARGET_ID)
                             .header(HEADER, INTERNAL_SECRET))
@@ -193,7 +187,6 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "id={0}")
         @ValueSource(strings = {"abc", "123", "aaaaaaaa-aaaa-aaaa-aaaa"})
-        @Disabled("BUG: id không phải UUID → MethodArgumentTypeMismatchException → 500, đúng ra 400")
         void saiFormat_idKhongPhaiUuid_400(String id) throws Exception {
             mvc.perform(get("/api/v1/internal/targets/koc/{id}/latest-action", id).header(HEADER, INTERNAL_SECRET))
                     .andExpect(status().isBadRequest());

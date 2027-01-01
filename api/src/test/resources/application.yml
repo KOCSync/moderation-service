@@ -3,6 +3,10 @@ spring:
   jackson:
     mapper:
       accept-case-insensitive-enums: true
+    deserialization:
+      # enum gửi dạng số (ordinal) → 400 thay vì map ngầm sang giá trị khác
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
 
 app:
   security:

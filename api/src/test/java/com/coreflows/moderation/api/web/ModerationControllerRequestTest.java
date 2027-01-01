@@ -4,7 +4,6 @@ import com.coreflows.moderation.core.domain.model.ActionType;
 import com.coreflows.moderation.core.domain.model.ModerationAction;
 import com.coreflows.moderation.core.domain.model.TargetType;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -109,7 +108,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
 
         // ---------- Thiếu dữ liệu ----------
         @Test
-        @Disabled("BUG: body {} → targetType null → TargetType.valueOf(null) NPE → 500, đúng ra 400 (RaiseActionRequest không có @NotNull/@NotBlank)")
         void thieu_bodyRong_400() throws Exception {
             raise("{}").andExpect(status().isBadRequest());
         }
@@ -122,7 +120,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "thiếu {0}")
         @ValueSource(strings = {"targetType", "action"})
-        @Disabled("BUG: thiếu targetType/action → valueOf(null) NPE → 500, đúng ra 400")
         void thieu_enumBatBuoc_400(String field) throws Exception {
             String json = "targetType".equals(field)
                     ? body(null, q(TARGET_ID), q("KOC1"), q("BAN"), q("r"))
@@ -160,7 +157,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @ValueSource(strings = {"\"\"", "\" \""})
-        @Disabled("BUG: targetType/action chuỗi rỗng → valueOf(\"\") IllegalArgumentException → 500, đúng ra 400")
         void thieu_enumChuoiRong_400(String value) throws Exception {
             raise(body(value, q(TARGET_ID), q("KOC1"), q("BAN"), q("r"))).andExpect(status().isBadRequest());
         }
@@ -179,17 +175,31 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @ParameterizedTest(name = "targetType={0}")
-        @ValueSource(strings = {"\"ALIEN\"", "\"koc\"", "\"Business\"", "\"KOC \""})
-        @Disabled("BUG: targetType không đúng tên enum (kể cả chữ thường, trong khi GET /actions nhận chữ thường) → IllegalArgumentException → 500, đúng ra 400 (hoặc nhận không phân biệt hoa thường)")
+        @ValueSource(strings = {"\"ALIEN\"", "\"KOCS\"", "\"KOC \"", "\" KOC\"", "\"1\""})
         void saiFormat_targetTypeKhongHopLe_400(String targetType) throws Exception {
-            raise(body(targetType, q(TARGET_ID), q("KOC1"), q("BAN"), q("r"))).andExpect(status().isBadRequest());
+            raise(body(targetType, q(TARGET_ID), q("KOC1"), q("BAN"), q("r")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("targetType")));
+            verify(actionRepository, never()).save(any());
         }
 
         @ParameterizedTest(name = "action={0}")
-        @ValueSource(strings = {"\"KICK\"", "\"warning\"", "\"BAN \""})
-        @Disabled("BUG: action không đúng tên enum → IllegalArgumentException → 500, đúng ra 400")
+        @ValueSource(strings = {"\"KICK\"", "\"BAN \"", "\"0\""})
         void saiFormat_actionKhongHopLe_400(String action) throws Exception {
-            raise(body(q("KOC"), q(TARGET_ID), q("KOC1"), action, q("r"))).andExpect(status().isBadRequest());
+            raise(body(q("KOC"), q(TARGET_ID), q("KOC1"), action, q("r")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("action")));
+            verify(actionRepository, never()).save(any());
+        }
+
+        @ParameterizedTest(name = "targetType={0}, action={1}")
+        @CsvSource({"koc, warning, KOC, WARNING", "Business, Ban, BUSINESS, BAN", "kOc, suspension, KOC, SUSPENSION"})
+        void happy_enumKhongPhanBietHoaThuong_giongGet(String tt, String ac, String expTt, String expAc)
+                throws Exception {
+            raise(body(q(tt), q(TARGET_ID), q("KOC1"), q(ac), q("r")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.targetType").value(expTt))
+                    .andExpect(jsonPath("$.action").value(expAc));
         }
 
         @ParameterizedTest
@@ -199,7 +209,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: thiếu Content-Type → 500 thay vì 415")
         void saiFormat_khongContentType_415() throws Exception {
             mvc.perform(post("/api/v1/actions").with(moderator()).content(valid()))
                     .andExpect(status().isUnsupportedMediaType());
@@ -213,10 +222,18 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: targetCode > 20 ký tự không bị chặn ở API/domain, DB cột target_code VARCHAR(20) → lỗi DB 500; đúng ra 400")
         void bien_targetCode21KyTu_400() throws Exception {
             raise(body(q("KOC"), q(TARGET_ID), q("K".repeat(21)), q("BAN"), q("r")))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("targetCode")));
+            verify(actionRepository, never()).save(any());
+        }
+
+        @Test
+        void bien_targetCode20KyTuCoKhoangTrangHaiDau_nhanSauKhiTrim() throws Exception {
+            raise(body(q("KOC"), q(TARGET_ID), q("  " + "K".repeat(20) + "  "), q("BAN"), q("r")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.targetCode").value("K".repeat(20)));
         }
 
         @Test
@@ -235,7 +252,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @ValueSource(strings = {"koc", "business"})
-        @Disabled("BUG: sai role → AccessDeniedException bị GlobalExceptionHandler#handleUnhandled bắt → 500, đúng ra 403")
         void auth_saiRole_403(String role) throws Exception {
             mvc.perform(post("/api/v1/actions").with(user(role, UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON).content(valid()))
@@ -297,7 +313,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: page rất lớn (vd. 2147483647) → page*size tràn int thành offset âm truyền xuống DB → lỗi 500; đúng ra kẹp/400")
         void bien_pageTranInt_offsetKhongAm() throws Exception {
             mvc.perform(get("/api/v1/actions").with(admin()).param("page", String.valueOf(Integer.MAX_VALUE)))
                     .andExpect(status().isOk());
@@ -308,7 +323,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "{0}={1}")
         @CsvSource({"targetType, ALIEN", "targetType, ''", "action, KICK", "action, ' '"})
-        @Disabled("BUG: targetType/action không thuộc enum → valueOf ném IllegalArgumentException → 500, đúng ra 400")
         void saiFormat_enumKhongHopLe_400(String name, String value) throws Exception {
             mvc.perform(get("/api/v1/actions").with(admin()).param(name, value))
                     .andExpect(status().isBadRequest());
@@ -316,7 +330,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest(name = "{0}={1}")
         @CsvSource({"targetId, abc", "targetId, 123", "page, x", "size, 1.5", "size, 99999999999"})
-        @Disabled("BUG: targetId/page/size sai kiểu → MethodArgumentTypeMismatchException → 500, đúng ra 400")
         void saiFormat_saiKieu_400(String name, String value) throws Exception {
             mvc.perform(get("/api/v1/actions").with(admin()).param(name, value))
                     .andExpect(status().isBadRequest());
@@ -328,7 +341,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: sai role → 500 thay vì 403")
         void auth_saiRole_403() throws Exception {
             mvc.perform(get("/api/v1/actions").with(koc(UUID.randomUUID()))).andExpect(status().isForbidden());
         }
@@ -360,7 +372,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: id không phải UUID → 500, đúng ra 400")
         void saiFormat_idKhongPhaiUuid_400() throws Exception {
             mvc.perform(get("/api/v1/actions/{id}", "abc").with(admin())).andExpect(status().isBadRequest());
         }
@@ -371,7 +382,6 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: sai role → 500 thay vì 403")
         void auth_saiRole_403() throws Exception {
             mvc.perform(get("/api/v1/actions/{id}", id).with(business())).andExpect(status().isForbidden());
         }
