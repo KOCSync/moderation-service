@@ -1,0 +1,12 @@
+# Cấu hình cho test slice module api (giống apps/application.yml ở các điểm ảnh hưởng tới request).
+spring:
+  jackson:
+    mapper:
+      accept-case-insensitive-enums: true
+
+app:
+  security:
+    jwk-set-uri: http://localhost:0/.well-known/jwks.json
+    allowed-origins: http://localhost:3000
+  internal:
+    secret: test-internal-value
