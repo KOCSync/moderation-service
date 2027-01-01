@@ -56,7 +56,7 @@ public class InternalModerationController {
             @RequestHeader(value = "X-Internal-Secret", required = false) String secret) {
         assertSecret(secret);
         return repository.findLatestByTarget(
-                com.coreflows.moderation.core.domain.model.TargetType.valueOf(type.toUpperCase()), id)
+                EnumParams.parse(com.coreflows.moderation.core.domain.model.TargetType.class, type, "type"), id)
                 .map(LatestActionResponse::from)
                 .orElse(new LatestActionResponse(null, null, null, null, null));
     }

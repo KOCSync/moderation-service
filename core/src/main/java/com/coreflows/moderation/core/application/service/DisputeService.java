@@ -54,14 +54,14 @@ public class DisputeService implements ManageDisputeUseCase, GetDisputeQuery {
 
     @Override
     public PageResult<Dispute> listQueue(DisputeStatus status, PageQuery page) {
-        var items = repository.findByStatusOrderByCreatedAtAsc(status, page.size(), page.page() * page.size());
+        var items = repository.findByStatusOrderByCreatedAtAsc(status, page.size(), page.offset());
         var total = repository.countByStatus(status);
         return new PageResult<>(items, page.page(), page.size(), total);
     }
 
     @Override
     public PageResult<Dispute> listMine(UUID userId, PageQuery page) {
-        var items = repository.findByRaisedByIdOrderByCreatedAtDesc(userId, page.size(), page.page() * page.size());
+        var items = repository.findByRaisedByIdOrderByCreatedAtDesc(userId, page.size(), page.offset());
         var total = repository.countByRaisedById(userId);
         return new PageResult<>(items, page.page(), page.size(), total);
     }

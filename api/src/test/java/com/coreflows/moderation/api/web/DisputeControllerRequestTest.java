@@ -5,7 +5,6 @@ import com.coreflows.moderation.core.domain.model.DisputeCategory;
 import com.coreflows.moderation.core.domain.model.DisputeDecision;
 import com.coreflows.moderation.core.domain.model.DisputeStatus;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -233,7 +232,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: category dạng số (vd. 1) bị Jackson map theo ordinal thành PAYMENT, nhận dữ liệu sai thay vì 400")
         void saiFormat_categoryLaSo_400() throws Exception {
             raise(raiseBody(q(CAMPAIGN_ID), null, "1", q("abc")))
                     .andExpect(status().isBadRequest());
@@ -247,7 +245,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: thiếu Content-Type → HttpMediaTypeNotSupportedException rơi vào handler Exception → 500, đúng ra 415")
         void saiFormat_khongCoContentType_415() throws Exception {
             mvc.perform(post("/api/v1/disputes").with(koc(KOC_ID))
                             .content(raiseBody(q(CAMPAIGN_ID), null, q("CONTENT"), q("abc"))))
@@ -255,7 +252,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: Content-Type text/plain → 500 thay vì 415")
         void saiFormat_contentTypeTextPlain_415() throws Exception {
             mvc.perform(post("/api/v1/disputes").with(koc(KOC_ID)).contentType(MediaType.TEXT_PLAIN)
                             .content(raiseBody(q(CAMPAIGN_ID), null, q("CONTENT"), q("abc"))))
@@ -325,7 +321,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @CsvSource({"page, abc", "size, abc", "page, 1.5", "size, 99999999999", "page, 99999999999"})
-        @Disabled("BUG: page/size không phải số nguyên int → MethodArgumentTypeMismatchException rơi vào handler Exception → 500, đúng ra 400")
         void saiFormat_phanTrangKhongPhaiSo_400(String name, String value) throws Exception {
             mvc.perform(get("/api/v1/disputes/mine").with(koc(KOC_ID)).param(name, value))
                     .andExpect(status().isBadRequest());
@@ -377,10 +372,18 @@ class DisputeControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @ValueSource(strings = {"BOGUS", "", " ", "OPEN,CLOSED", "1"})
-        @Disabled("BUG: status không thuộc enum → DisputeStatus.valueOf ném IllegalArgumentException → 500, đúng ra 400")
         void saiFormat_statusKhongTonTai_400(String raw) throws Exception {
             mvc.perform(get("/api/v1/disputes").with(admin()).param("status", raw))
                     .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void bien_pageTranInt_offsetKhongAm() throws Exception {
+            mvc.perform(get("/api/v1/disputes").with(admin()).param("page", String.valueOf(Integer.MAX_VALUE)))
+                    .andExpect(status().isOk());
+            ArgumentCaptor<Integer> offset = ArgumentCaptor.forClass(Integer.class);
+            verify(disputeRepository).findByStatusOrderByCreatedAtAsc(any(), anyInt(), offset.capture());
+            assertThat(offset.getValue()).isNotNegative();
         }
 
         @Test
@@ -398,7 +401,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @ValueSource(strings = {"koc", "business"})
-        @Disabled("BUG: AccessDeniedException từ @PreAuthorize bị GlobalExceptionHandler#handleUnhandled bắt → 500, đúng ra 403")
         void auth_saiRole_403(String role) throws Exception {
             mvc.perform(get("/api/v1/disputes").with(user(role, UUID.randomUUID())))
                     .andExpect(status().isForbidden());
@@ -462,7 +464,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @ValueSource(strings = {"abc", "123", "44444444-4444-4444-4444", "44444444-4444-4444-4444-44444444444Z"})
-        @Disabled("BUG: id không phải UUID → MethodArgumentTypeMismatchException → 500, đúng ra 400")
         void saiFormat_idKhongPhaiUuid_400(String raw) throws Exception {
             mvc.perform(get("/api/v1/disputes/{id}", raw).with(admin()))
                     .andExpect(status().isBadRequest());
@@ -563,7 +564,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: id không phải UUID → 500, đúng ra 400")
         void saiFormat_idKhongPhaiUuid_400() throws Exception {
             mvc.perform(post("/api/v1/disputes/{id}/take", "abc").with(admin()))
                     .andExpect(status().isBadRequest());
@@ -577,7 +577,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
 
         @ParameterizedTest
         @ValueSource(strings = {"koc", "business"})
-        @Disabled("BUG: sai role → AccessDeniedException bị handler Exception bắt → 500, đúng ra 403")
         void auth_saiRole_403(String role) throws Exception {
             mvc.perform(post("/api/v1/disputes/{id}/take", id).with(user(role, UUID.randomUUID())))
                     .andExpect(status().isForbidden());
@@ -655,14 +654,12 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: decision dạng số (vd. 0) bị map theo ordinal thành ACCEPTED thay vì 400")
         void saiFormat_decisionLaSo_400() throws Exception {
             inReview();
             close("{\"decision\":0,\"resolution\":\"ok\"}").andExpect(status().isBadRequest());
         }
 
         @Test
-        @Disabled("BUG: id không phải UUID → 500, đúng ra 400")
         void saiFormat_idKhongPhaiUuid_400() throws Exception {
             mvc.perform(post("/api/v1/disputes/{id}/close", "not-uuid").with(admin())
                             .contentType(MediaType.APPLICATION_JSON)
@@ -695,7 +692,6 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @Test
-        @Disabled("BUG: sai role → 500 thay vì 403 (AccessDeniedException bị handler Exception bắt)")
         void auth_saiRole_403() throws Exception {
             mvc.perform(post("/api/v1/disputes/{id}/close", id).with(koc(KOC_ID))
                             .contentType(MediaType.APPLICATION_JSON)

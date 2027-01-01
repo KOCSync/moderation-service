@@ -36,7 +36,7 @@ public class ModerationService implements ModerateUserUseCase, GetModerationQuer
 
     @Override
     public PageResult<ModerationAction> list(TargetType targetType, UUID targetId, ActionType action, PageQuery page) {
-        var items = repository.findByTarget(targetType, targetId, action, page.size(), page.page() * page.size());
+        var items = repository.findByTarget(targetType, targetId, action, page.size(), page.offset());
         var total = repository.countByTarget(targetType, targetId, action);
         return new PageResult<>(items, page.page(), page.size(), total);
     }

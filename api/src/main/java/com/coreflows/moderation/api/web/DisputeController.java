@@ -65,7 +65,7 @@ public class DisputeController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         DisputeStatus ds = status == null ? DisputeStatus.OPEN
-                : "ALL".equalsIgnoreCase(status) ? null : DisputeStatus.valueOf(status.toUpperCase());
+                : "ALL".equalsIgnoreCase(status) ? null : EnumParams.parse(DisputeStatus.class, status, "status");
         return PageResponse.from(
                 getDisputeQuery.listQueue(ds, new PageQuery(page, size))
                         .map(DisputeResponse::from));

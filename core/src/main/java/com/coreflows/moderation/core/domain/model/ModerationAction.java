@@ -10,6 +10,9 @@ public final class ModerationAction {
     private final UUID id;
     private final TargetType targetType;
     private final UUID targetId;
+    /** Khớp cột moderation_actions.target_code VARCHAR(20). */
+    public static final int MAX_TARGET_CODE_LENGTH = 20;
+
     private final String targetCode;
     private final ActionType action;
     private final String reason;
@@ -36,6 +39,9 @@ public final class ModerationAction {
         String cleanCode = targetCode == null ? null : targetCode.trim().toUpperCase();
         if (cleanCode == null || cleanCode.isBlank()) {
             throw new BadRequestException("targetCode bắt buộc khi tạo moderation action");
+        }
+        if (cleanCode.length() > MAX_TARGET_CODE_LENGTH) {
+            throw new BadRequestException("targetCode tối đa " + MAX_TARGET_CODE_LENGTH + " ký tự");
         }
         String cleanReason = reason == null ? null : reason.trim();
         if (cleanReason == null || cleanReason.isBlank()) {
