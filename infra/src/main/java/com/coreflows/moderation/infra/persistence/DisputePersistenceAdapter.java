@@ -61,4 +61,10 @@ public class DisputePersistenceAdapter implements DisputeRepositoryPort {
     public long countByRaisedById(UUID raisedById) {
         return jpaRepository.findByRaisedByIdOrderByCreatedAtDesc(raisedById).size();
     }
+
+    @Override
+    public boolean existsActiveByCampaignId(UUID campaignId) {
+        return jpaRepository.existsByCampaignIdAndStatusIn(campaignId,
+                List.of(DisputeStatus.OPEN, DisputeStatus.IN_REVIEW));
+    }
 }
