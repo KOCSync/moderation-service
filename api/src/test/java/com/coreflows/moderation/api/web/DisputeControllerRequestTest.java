@@ -238,7 +238,7 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"{}", "[\"a\"]"})
+        @ValueSource(strings = {"{}", "[\"a\"]", "123", "1.5", "true", "false"})
         void saiFormat_descriptionKhongPhaiChuoi_400(String description) throws Exception {
             raise(raiseBody(q(CAMPAIGN_ID), null, q("CONTENT"), description))
                     .andExpect(status().isBadRequest());
@@ -371,7 +371,15 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"BOGUS", "", " ", "OPEN,CLOSED", "1"})
+        @ValueSource(strings = {"", " ", "   "})
+        void happy_statusRong_nhuKhongTruyen_locOpen(String raw) throws Exception {
+            mvc.perform(get("/api/v1/disputes").with(moderator()).param("status", raw))
+                    .andExpect(status().isOk());
+            verify(disputeRepository).findByStatusOrderByCreatedAtAsc(DisputeStatus.OPEN, 20, 0);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"BOGUS", " OPEN", "OPEN,CLOSED", "1"})
         void saiFormat_statusKhongTonTai_400(String raw) throws Exception {
             mvc.perform(get("/api/v1/disputes").with(admin()).param("status", raw))
                     .andExpect(status().isBadRequest());
@@ -644,6 +652,9 @@ class DisputeControllerRequestTest extends ControllerTestBase {
         @ValueSource(strings = {
                 "{\"decision\":\"APPROVED\",\"resolution\":\"ok\"}",
                 "{\"decision\":true,\"resolution\":\"ok\"}",
+                "{\"decision\":\"ACCEPTED\",\"resolution\":123}",
+                "{\"decision\":\"ACCEPTED\",\"resolution\":true}",
+                "{\"decision\":\"ACCEPTED\",\"resolution\":0.5}",
                 "{\"decision\":\"ACCEPTED\",\"resolution\":{}}",
                 "{\"decision\":\"ACCEPTED\",\"resolution\":[\"ok\"]}",
                 "{\"decision\":\"ACCEPTED\",",

@@ -202,6 +202,22 @@ class ModerationControllerRequestTest extends ControllerTestBase {
                     .andExpect(jsonPath("$.action").value(expAc));
         }
 
+        @ParameterizedTest(name = "field={0}, value={1}")
+        @CsvSource({"targetType, 1", "targetType, true", "targetCode, 123", "targetCode, 1.5",
+                "action, 0", "action, false", "reason, 123", "reason, true"})
+        void saiFormat_soHoacBooleanVaoFieldChuoi_400(String field, String value) throws Exception {
+            String json = switch (field) {
+                case "targetType" -> body(value, q(TARGET_ID), q("KOC1"), q("BAN"), q("r"));
+                case "targetCode" -> body(q("KOC"), q(TARGET_ID), value, q("BAN"), q("r"));
+                case "action" -> body(q("KOC"), q(TARGET_ID), q("KOC1"), value, q("r"));
+                default -> body(q("KOC"), q(TARGET_ID), q("KOC1"), q("BAN"), value);
+            };
+            raise(json)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("JSON")));
+            verify(actionRepository, never()).save(any());
+        }
+
         @ParameterizedTest
         @ValueSource(strings = {"{}", "[\"KOC\"]"})
         void saiFormat_targetTypeKhongPhaiChuoi_400(String targetType) throws Exception {
@@ -322,10 +338,36 @@ class ModerationControllerRequestTest extends ControllerTestBase {
         }
 
         @ParameterizedTest(name = "{0}={1}")
-        @CsvSource({"targetType, ALIEN", "targetType, ''", "action, KICK", "action, ' '"})
+        @CsvSource({"targetType, ALIEN", "targetType, ' KOC'", "action, KICK", "action, 'BAN '", "action, 0"})
         void saiFormat_enumKhongHopLe_400(String name, String value) throws Exception {
             mvc.perform(get("/api/v1/actions").with(admin()).param(name, value))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString(name)));
+            verify(actionRepository, never()).findByTarget(any(), any(), any(), anyInt(), anyInt());
+        }
+
+        @ParameterizedTest(name = "{0}=''{1}''")
+        @CsvSource({"targetType, ''", "targetType, ' '", "action, ''", "action, '   '", "targetId, ''", "targetId, ' '"})
+        void happy_filterRong_coiNhuKhongLoc(String name, String value) throws Exception {
+            mvc.perform(get("/api/v1/actions").with(moderator()).param(name, value))
+                    .andExpect(status().isOk());
+            verify(actionRepository).findByTarget(isNull(), isNull(), isNull(), eq(20), eq(0));
+        }
+
+        @Test
+        void happy_moiFilterDeuRong_coiNhuKhongLoc() throws Exception {
+            mvc.perform(get("/api/v1/actions").with(admin())
+                            .param("targetType", "").param("targetId", "").param("action", ""))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(1));
+            verify(actionRepository).findByTarget(isNull(), isNull(), isNull(), eq(20), eq(0));
+        }
+
+        @Test
+        void happy_motFilterRong_filterKhacVanLoc() throws Exception {
+            mvc.perform(get("/api/v1/actions").with(admin()).param("targetType", "koc").param("action", ""))
+                    .andExpect(status().isOk());
+            verify(actionRepository).findByTarget(eq(TargetType.KOC), isNull(), isNull(), eq(20), eq(0));
         }
 
         @ParameterizedTest(name = "{0}={1}")

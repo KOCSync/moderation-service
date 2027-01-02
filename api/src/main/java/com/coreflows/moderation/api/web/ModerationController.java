@@ -59,8 +59,9 @@ public class ModerationController {
             @RequestParam(required = false) String action,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        TargetType tt = EnumParams.parse(TargetType.class, targetType, "targetType");
-        ActionType at = EnumParams.parse(ActionType.class, action, "action");
+        // ?targetType= / ?action= rỗng → không lọc (FE gửi khi bỏ chọn dropdown).
+        TargetType tt = EnumParams.parseFilter(TargetType.class, targetType, "targetType");
+        ActionType at = EnumParams.parseFilter(ActionType.class, action, "action");
         return PageResponse.from(
                 getModerationQuery.list(tt, targetId, at, new PageQuery(page, size))
                         .map(ActionResponse::from));
