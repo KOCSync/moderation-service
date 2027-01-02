@@ -193,6 +193,55 @@ class InternalModerationControllerRequestTest extends ControllerTestBase {
         }
     }
 
+    // ====================================================================================
+    @Nested
+    class ActiveDispute {
+
+        private static final String URL = "/api/v1/internal/disputes/active";
+
+        @ParameterizedTest(name = "active={0}")
+        @ValueSource(booleans = {true, false})
+        void happy_traTrangThaiKhieuNai(boolean active) throws Exception {
+            when(disputeRepository.existsActiveByCampaignId(TARGET_ID)).thenReturn(active);
+
+            mvc.perform(get(URL).param("campaignId", TARGET_ID.toString()).header(HEADER, INTERNAL_SECRET))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.campaignId").value(TARGET_ID.toString()))
+                    .andExpect(jsonPath("$.active").value(active));
+            verify(disputeRepository).existsActiveByCampaignId(TARGET_ID);
+        }
+
+        @ParameterizedTest(name = "secret=''{0}''")
+        @ValueSource(strings = {"sai", ""})
+        void auth_secretSai_403(String secret) throws Exception {
+            mvc.perform(get(URL).param("campaignId", TARGET_ID.toString()).header(HEADER, secret))
+                    .andExpect(status().isForbidden());
+            verifyNoInteractions(disputeRepository);
+        }
+
+        @Test
+        void auth_thieuSecret_403() throws Exception {
+            mvc.perform(get(URL).param("campaignId", TARGET_ID.toString()))
+                    .andExpect(status().isForbidden());
+            verifyNoInteractions(disputeRepository);
+        }
+
+        @Test
+        void saiFormat_thieuCampaignId_400() throws Exception {
+            mvc.perform(get(URL).header(HEADER, INTERNAL_SECRET))
+                    .andExpect(status().isBadRequest());
+            verifyNoInteractions(disputeRepository);
+        }
+
+        @ParameterizedTest(name = "campaignId={0}")
+        @ValueSource(strings = {"abc", "123", "aaaaaaaa-aaaa-aaaa-aaaa"})
+        void saiFormat_campaignIdKhongPhaiUuid_400(String id) throws Exception {
+            mvc.perform(get(URL).param("campaignId", id).header(HEADER, INTERNAL_SECRET))
+                    .andExpect(status().isBadRequest());
+            verifyNoInteractions(disputeRepository);
+        }
+    }
+
     @Test
     void chung_loiTraVeProblemDetailKhongLoSecret() throws Exception {
         mvc.perform(get("/api/v1/internal/targets/resolve").param("code", "KOC1").header(HEADER, "sai"))

@@ -1,6 +1,7 @@
 package com.coreflows.moderation.api.web;
 
 import com.coreflows.moderation.core.application.port.in.ResolveTargetUseCase;
+import com.coreflows.moderation.core.application.port.out.DisputeRepositoryPort;
 import com.coreflows.moderation.core.application.port.out.ModerationActionRepositoryPort;
 import com.coreflows.moderation.core.domain.exception.OperationNotPermittedException;
 import com.coreflows.moderation.core.domain.model.ModerationAction;
@@ -23,11 +24,13 @@ public class InternalModerationController {
     private final byte[] internalSecret;
     private final ModerationActionRepositoryPort repository;
     private final ResolveTargetUseCase resolveTargetUseCase;
+    private final DisputeRepositoryPort disputes;
 
     public InternalModerationController(
             @Value("${app.internal.secret}") String internalSecret,
             ModerationActionRepositoryPort repository,
-            ResolveTargetUseCase resolveTargetUseCase) {
+            ResolveTargetUseCase resolveTargetUseCase,
+            DisputeRepositoryPort disputes) {
         if (internalSecret == null || internalSecret.isEmpty()) {
             throw new IllegalStateException(
                     "app.internal.secret (MODERATION_INTERNAL_SECRET) is required for internal endpoints");
@@ -35,6 +38,7 @@ public class InternalModerationController {
         this.internalSecret = internalSecret.getBytes(StandardCharsets.UTF_8);
         this.repository = repository;
         this.resolveTargetUseCase = resolveTargetUseCase;
+        this.disputes = disputes;
     }
 
     @GetMapping("/targets/resolve")
@@ -47,6 +51,21 @@ public class InternalModerationController {
     }
 
     public record ResolveResponse(String targetType, UUID targetId, String displayName) {
+    }
+
+    /**
+     * Campaign còn khiếu nại chưa đóng (OPEN / IN_REVIEW) không. content-service gọi trước khi xoá video bản nháp
+     * theo luật lưu trữ: còn khiếu nại thì giữ file làm bằng chứng.
+     */
+    @GetMapping("/disputes/active")
+    public ActiveDisputeResponse activeDispute(
+            @RequestParam("campaignId") UUID campaignId,
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret) {
+        assertSecret(secret);
+        return new ActiveDisputeResponse(campaignId, disputes.existsActiveByCampaignId(campaignId));
+    }
+
+    public record ActiveDisputeResponse(UUID campaignId, boolean active) {
     }
 
     @GetMapping("/targets/{type}/{id}/latest-action")

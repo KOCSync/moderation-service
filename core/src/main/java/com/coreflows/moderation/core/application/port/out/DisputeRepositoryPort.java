@@ -22,4 +22,7 @@ public interface DisputeRepositoryPort {
     List<Dispute> findByRaisedByIdOrderByCreatedAtDesc(UUID raisedById, int limit, int offset);
 
     long countByRaisedById(UUID raisedById);
+
+    /** Campaign còn khiếu nại chưa đóng (OPEN hoặc IN_REVIEW) không — content-service dùng trước khi xoá video. */
+    boolean existsActiveByCampaignId(UUID campaignId);
 }
